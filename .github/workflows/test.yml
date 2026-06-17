@@ -11,18 +11,20 @@ jobs:
     steps:
       - name: Check if issue has the "docker-autobuild" label
         id: check-label
+        env:
+          ISSUE_LABELS: ${{ toJson(github.event.issue.labels) }}
         run: |
-          if jq '. | length == 0' <<< '${{ toJson(github.event.issue.labels) }}'; then
+          if echo "$ISSUE_LABELS" | jq -e '. | length == 0' > /dev/null 2>&1; then
             has_label="false"
           else
-            if jq '.[].name | contains ("docker-autobuild")' <<< '${{ toJson(github.event.issue.labels) }}'; then
+            if echo "$ISSUE_LABELS" | jq -e '.[].name | contains("docker-autobuild")' > /dev/null 2>&1; then
               has_label="true"
             else
               has_label="false"
             fi
           fi
           echo "has_label=$has_label" >> $GITHUB_ENV
-          echo $has_label
+          echo "$has_label"
       - name: Checkout code
         if: env.has_label == 'true'
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4

@@ -21,7 +21,7 @@ fi
 
 # Check if CACHE_STORE environment variable is set
 if [ -n "$CACHE_STORE" ]; then
-    CACHE_STORE_VALUE="--cache-store $CACHE_STORE"
+    CACHE_STORE_VALUE="--cache-store"
 fi
 
 # Check if LOGFILE environment variable is set to "true"
@@ -31,13 +31,31 @@ else
     LOG_FILE_PATH="/app/emailproxy.log"
 fi
 
+# Build the command arguments safely
+set -- python emailproxy.py --no-gui \
+    --log-file "$LOG_FILE_PATH" \
+    --config-file /config/emailproxy.config
+
+if [ -n "$CACHE_STORE_VALUE" ]; then
+    set -- "$@" "$CACHE_STORE_VALUE" "$CACHE_STORE"
+fi
+if [ -n "$DEBUG_VALUE" ]; then
+    set -- "$@" "$DEBUG_VALUE"
+fi
+if [ -n "$EXTERNAL_AUTH_VALUE" ]; then
+    set -- "$@" "$EXTERNAL_AUTH_VALUE"
+fi
+if [ -n "$LOCAL_SERVER_AUTH_VALUE" ]; then
+    set -- "$@" "$LOCAL_SERVER_AUTH_VALUE"
+fi
+
 # Execute the Python script with arguments
-python emailproxy.py --no-gui --log-file $LOG_FILE_PATH --config-file /config/emailproxy.config $CACHE_STORE_VALUE $DEBUG_VALUE $EXTERNAL_AUTH_VALUE $LOCAL_SERVER_AUTH_VALUE &
+"$@" &
 
 # Wait for the log file to be created
-while [ ! -f $LOG_FILE_PATH ]; do
+while [ ! -f "$LOG_FILE_PATH" ]; do
     sleep 1
 done
 
 # Stream the log file to Docker logs or a specified file
-tail -f $LOG_FILE_PATH
+tail -f "$LOG_FILE_PATH"
