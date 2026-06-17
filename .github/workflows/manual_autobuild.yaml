@@ -52,7 +52,11 @@ jobs:
 
       - name: Download dependencies
         run: |
-          curl -o emailproxy.py https://raw.githubusercontent.com/simonrob/email-oauth2-proxy/main/emailproxy.py
+          curl -fSL -o emailproxy.py https://raw.githubusercontent.com/simonrob/email-oauth2-proxy/main/emailproxy.py
+          if [ ! -s emailproxy.py ]; then
+            echo "ERROR: Downloaded emailproxy.py is empty" >&2
+            exit 1
+          fi
 
       - name: Login to GHCR
         uses: docker/login-action@v2
