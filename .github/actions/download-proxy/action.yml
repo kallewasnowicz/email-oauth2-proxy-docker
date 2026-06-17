@@ -1,0 +1,12 @@
+name: Download Proxy Script
+description: >
+  Download the latest emailproxy.py from the upstream
+  simonrob/email-oauth2-proxy repository.
+
+runs:
+  using: composite
+  steps:
+    - name: Download emailproxy.py
+      shell: bash
+      run: |
+        curl -o emailproxy.py https://raw.githubusercontent.com/simonrob/email-oauth2-proxy/main/emailproxy.py

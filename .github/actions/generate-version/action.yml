@@ -1,0 +1,52 @@
+name: Generate Version
+description: >
+  Retrieve the existing autobuild version, compute the next date-based version
+  (YYYY.MM.DD[.N]), persist it, and expose it as an output.
+
+outputs:
+  version:
+    description: The generated version string
+    value: ${{ steps.generate.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Retrieve existing version from file
+      id: retrieve
+      shell: bash
+      run: |
+        existing_version=$(cat .github/autobuild_version 2>/dev/null || echo "0")
+        echo "existing_version=$existing_version" >> "$GITHUB_ENV"
+
+    - name: Generate version based on Date Versioning (YYYY.MM.DD)
+      id: generate
+      shell: bash
+      run: |
+        current_date=$(date +'%Y.%m.%d')
+        existing_version="${{ env.existing_version }}"
+
+        version_parts=(${existing_version//./ })
+        subversion=${version_parts[3]:-0}
+
+        if [[ "$subversion" != "0" && "${existing_version%.*}" == "$current_date" ]]; then
+          incremented_subversion=$((subversion + 1))
+          version="${existing_version%.*}.$incremented_subversion"
+        elif [[ "$existing_version" == "$current_date" ]]; then
+          incremented_subversion=$((subversion + 1))
+          version="$current_date.$incremented_subversion"
+        else
+          version="$current_date"
+        fi
+
+        echo "version=$version" >> "$GITHUB_ENV"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Save generated version to file
+      shell: bash
+      run: |
+        echo "${{ env.version }}" > .github/autobuild_version
+        git config --global user.email "github-actions[bot]@users.noreply.github.com"
+        git config --global user.name "github-actions[bot]"
+        git add .github/autobuild_version
+        git commit -m "Update autobuild_version"
+        git push origin $GITHUB_REF
