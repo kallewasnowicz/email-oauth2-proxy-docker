@@ -21,5 +21,9 @@ COPY run_email_proxy.sh /app/
 # Make the shell script executable
 RUN chmod +x /app/run_email_proxy.sh
 
+# Healthcheck: verify the proxy process is running
+HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
+    CMD pgrep -f "emailproxy.py" > /dev/null || exit 1
+
 # Run the shell script
 CMD ["/bin/sh", "/app/run_email_proxy.sh"]
