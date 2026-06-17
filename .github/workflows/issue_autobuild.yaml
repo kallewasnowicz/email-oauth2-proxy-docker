@@ -11,8 +11,10 @@ jobs:
     steps:
       - name: Check if issue has the "docker-autobuild" label
         id: check-label
+        env:
+          ISSUE_LABELS: ${{ toJson(github.event.issue.labels) }}
         run: |
-          if jq '.[].name | select(. == "docker-autobuild")' <<< '${{ toJson(github.event.issue.labels) }}'; then
+          if echo "$ISSUE_LABELS" | jq -e '.[].name | select(. == "docker-autobuild")' > /dev/null 2>&1; then
             has_label="true"
           else
             has_label="false"
@@ -21,7 +23,7 @@ jobs:
 
       - name: Checkout code
         if: env.has_label == 'true'
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Retrieve existing version from file
         id: retrieve-version
